@@ -1,0 +1,1145 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KCC Pigment Mixing Bath Simulator</title>
+  <style>
+    :root {
+      --kcc-blue: #005bac;
+      --kcc-red: #e60012;
+      --steel: #7b8794;
+      --dark: #111827;
+      --factory-bg: #1f2937;
+      --panel: #e5e7eb;
+      --pipe: #94a3b8;
+      --yellow: #facc15;
+      --orange: #f97316;
+      --green: #22c55e;
+      --danger: #ef4444;
+      --white: #ffffff;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Noto Sans KR", "Segoe UI", Arial, sans-serif;
+      background:
+        linear-gradient(180deg, #111827 0%, #1f2937 48%, #0f172a 100%);
+      color: white;
+      overflow-x: hidden;
+    }
+
+    .factory {
+      min-height: 100vh;
+      padding: 24px;
+      position: relative;
+    }
+
+    .factory::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background:
+        linear-gradient(90deg, rgba(255,255,255,0.04) 1px, transparent 1px),
+        linear-gradient(rgba(255,255,255,0.04) 1px, transparent 1px);
+      background-size: 48px 48px;
+      pointer-events: none;
+    }
+
+    .header {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 28px;
+    }
+
+    .title h1 {
+      margin: 0;
+      font-size: 32px;
+      letter-spacing: -0.05em;
+    }
+
+    .title p {
+      margin: 8px 0 0;
+      color: #cbd5e1;
+      font-size: 14px;
+    }
+
+    .kcc-mark {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: white;
+      color: var(--kcc-blue);
+      border-radius: 999px;
+      padding: 10px 18px;
+      font-weight: 900;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.3);
+    }
+
+    .kcc-dot {
+      width: 14px;
+      height: 14px;
+      background: var(--kcc-red);
+      border-radius: 50%;
+    }
+
+    .scene {
+      position: relative;
+      z-index: 2;
+      max-width: 1500px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 420px;
+      gap: 28px;
+      align-items: start;
+    }
+
+    .plant-area {
+      position: relative;
+      min-height: 760px;
+      background:
+        radial-gradient(circle at 50% 40%, rgba(0, 91, 172, 0.16), transparent 36%),
+        linear-gradient(180deg, rgba(255,255,255,0.08), rgba(255,255,255,0.03));
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 28px;
+      overflow: hidden;
+      box-shadow: inset 0 0 60px rgba(0,0,0,0.35), 0 30px 80px rgba(0,0,0,0.35);
+    }
+
+    .ceiling-pipe {
+      position: absolute;
+      top: 70px;
+      left: 8%;
+      right: 8%;
+      height: 28px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #cbd5e1, #64748b);
+      box-shadow: inset 0 -5px 8px rgba(0,0,0,0.28);
+    }
+
+    .tank-row {
+      position: absolute;
+      top: 24px;
+      left: 7%;
+      right: 7%;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 22px;
+      z-index: 4;
+    }
+
+    .pigment-tank {
+      position: relative;
+      height: 120px;
+      border-radius: 18px 18px 26px 26px;
+      background: linear-gradient(180deg, #e2e8f0, #94a3b8);
+      box-shadow:
+        inset 0 -12px 18px rgba(0,0,0,0.25),
+        0 16px 28px rgba(0,0,0,0.28);
+      padding: 12px;
+      color: #111827;
+      cursor: pointer;
+      transition: transform 0.18s ease;
+    }
+
+    .pigment-tank:hover {
+      transform: translateY(-5px);
+    }
+
+    .pigment-window {
+      height: 42px;
+      border-radius: 12px;
+      margin-bottom: 10px;
+      border: 3px solid rgba(255,255,255,0.6);
+      box-shadow: inset 0 0 18px rgba(0,0,0,0.28);
+    }
+
+    .pigment-tank strong {
+      display: block;
+      font-size: 13px;
+      line-height: 1.2;
+    }
+
+    .pigment-tank span {
+      display: block;
+      margin-top: 4px;
+      font-size: 12px;
+      color: #334155;
+    }
+
+    .valve {
+      position: absolute;
+      bottom: -22px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 28px;
+      height: 28px;
+      background: #475569;
+      border-radius: 50%;
+      border: 4px solid #cbd5e1;
+      z-index: 6;
+    }
+
+    .drop-pipe {
+      position: absolute;
+      top: 144px;
+      width: 12px;
+      height: 210px;
+      background: linear-gradient(90deg, #64748b, #cbd5e1, #64748b);
+      border-radius: 999px;
+      z-index: 2;
+    }
+
+    .pipe1 { left: 15%; }
+    .pipe2 { left: 32.5%; }
+    .pipe3 { left: 50%; }
+    .pipe4 { left: 67.5%; }
+    .pipe5 { left: 85%; }
+
+    .droplet {
+      position: absolute;
+      width: 18px;
+      height: 28px;
+      border-radius: 50% 50% 50% 50%;
+      opacity: 0;
+      z-index: 7;
+      animation: none;
+      filter: drop-shadow(0 0 8px rgba(255,255,255,0.45));
+    }
+
+    @keyframes fall {
+      0% {
+        opacity: 1;
+        transform: translateY(0) scale(0.7);
+      }
+      80% {
+        opacity: 1;
+      }
+      100% {
+        opacity: 0;
+        transform: translateY(370px) scale(1.15);
+      }
+    }
+
+    .mixer-zone {
+      position: absolute;
+      left: 50%;
+      bottom: 80px;
+      transform: translateX(-50%);
+      width: min(760px, 86%);
+      height: 420px;
+    }
+
+    .mixer-arm {
+      position: absolute;
+      top: 20px;
+      left: 50%;
+      width: 42px;
+      height: 180px;
+      transform: translateX(-50%);
+      background: linear-gradient(90deg, #64748b, #e2e8f0, #64748b);
+      border-radius: 999px;
+      z-index: 8;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.35);
+    }
+
+    .motor {
+      position: absolute;
+      top: -30px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 150px;
+      height: 74px;
+      border-radius: 20px;
+      background: linear-gradient(180deg, #e5e7eb, #64748b);
+      box-shadow: inset 0 -8px 14px rgba(0,0,0,0.3), 0 12px 25px rgba(0,0,0,0.35);
+      z-index: 9;
+    }
+
+    .motor::after {
+      content: "MIXER";
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #1f2937;
+      font-weight: 900;
+      letter-spacing: 0.1em;
+    }
+
+    .blade {
+      position: absolute;
+      top: 188px;
+      left: 50%;
+      width: 170px;
+      height: 170px;
+      margin-left: -85px;
+      border-radius: 50%;
+      border: 18px solid rgba(255,255,255,0.22);
+      border-top-color: rgba(255,255,255,0.85);
+      border-right-color: rgba(255,255,255,0.55);
+      z-index: 11;
+      animation: spin 1.6s linear infinite;
+      animation-play-state: paused;
+      mix-blend-mode: screen;
+    }
+
+    .blade.running {
+      animation-play-state: running;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .bath {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 270px;
+      background: linear-gradient(180deg, #cbd5e1, #64748b);
+      border-radius: 40px 40px 120px 120px;
+      box-shadow:
+        inset 0 -28px 40px rgba(0,0,0,0.38),
+        inset 0 18px 20px rgba(255,255,255,0.3),
+        0 35px 60px rgba(0,0,0,0.5);
+      overflow: hidden;
+      border: 8px solid rgba(226,232,240,0.9);
+    }
+
+    .liquid {
+      position: absolute;
+      left: 5%;
+      right: 5%;
+      bottom: 35px;
+      height: 155px;
+      border-radius: 50% 50% 45% 45%;
+      background: rgb(210, 178, 92);
+      box-shadow:
+        inset 0 18px 30px rgba(255,255,255,0.35),
+        inset 0 -30px 50px rgba(0,0,0,0.25),
+        0 0 45px rgba(255,255,255,0.12);
+      transition: background 0.35s ease;
+      overflow: hidden;
+    }
+
+    .liquid::before {
+      content: "";
+      position: absolute;
+      inset: -40px;
+      background:
+        radial-gradient(circle at 30% 40%, rgba(255,255,255,0.36), transparent 18%),
+        radial-gradient(circle at 70% 55%, rgba(255,255,255,0.22), transparent 20%),
+        radial-gradient(circle at 48% 52%, rgba(0,0,0,0.16), transparent 28%);
+      animation: swirl 3.2s linear infinite;
+      animation-play-state: paused;
+    }
+
+    .liquid.running::before {
+      animation-play-state: running;
+    }
+
+    @keyframes swirl {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .foam {
+      position: absolute;
+      top: 20px;
+      left: 12%;
+      width: 76%;
+      height: 22px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.28);
+      filter: blur(2px);
+      animation: wave 2.4s ease-in-out infinite;
+    }
+
+    @keyframes wave {
+      0%, 100% {
+        transform: translateX(-10px) scaleX(0.96);
+      }
+      50% {
+        transform: translateX(12px) scaleX(1.04);
+      }
+    }
+
+    .bath-label {
+      position: absolute;
+      bottom: 38px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15,23,42,0.88);
+      border: 1px solid rgba(255,255,255,0.15);
+      color: white;
+      border-radius: 999px;
+      padding: 10px 18px;
+      font-weight: 900;
+      z-index: 12;
+    }
+
+    .floor {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 90px;
+      background:
+        repeating-linear-gradient(
+          45deg,
+          rgba(255,255,255,0.06) 0,
+          rgba(255,255,255,0.06) 12px,
+          rgba(0,0,0,0.1) 12px,
+          rgba(0,0,0,0.1) 24px
+        ),
+        #111827;
+      border-top: 1px solid rgba(255,255,255,0.12);
+    }
+
+    .side-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .control-card {
+      background: linear-gradient(180deg, #f8fafc, #cbd5e1);
+      color: #111827;
+      border-radius: 26px;
+      padding: 22px;
+      box-shadow: 0 24px 50px rgba(0,0,0,0.4);
+      border: 1px solid rgba(255,255,255,0.5);
+    }
+
+    .control-card h2 {
+      margin: 0 0 12px;
+      font-size: 20px;
+      letter-spacing: -0.04em;
+    }
+
+    .control-card p {
+      margin: 0 0 16px;
+      font-size: 13px;
+      color: #475569;
+      line-height: 1.5;
+    }
+
+    .slider-group {
+      margin-bottom: 16px;
+    }
+
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 900;
+      margin-bottom: 8px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--kcc-blue);
+    }
+
+    .target-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .target-grid label {
+      display: block;
+      font-size: 11px;
+      color: #64748b;
+      font-weight: 900;
+      margin-bottom: 4px;
+    }
+
+    .target-grid input {
+      width: 100%;
+      padding: 10px;
+      border-radius: 12px;
+      border: 1px solid #cbd5e1;
+      font-weight: 800;
+    }
+
+    .button-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    button {
+      border: none;
+      padding: 13px 14px;
+      border-radius: 14px;
+      font-weight: 900;
+      cursor: pointer;
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 20px rgba(15,23,42,0.22);
+    }
+
+    .btn-primary {
+      background: var(--kcc-blue);
+      color: white;
+    }
+
+    .btn-red {
+      background: var(--kcc-red);
+      color: white;
+    }
+
+    .btn-dark {
+      background: #111827;
+      color: white;
+    }
+
+    .btn-gray {
+      background: #e2e8f0;
+      color: #111827;
+    }
+
+    .gauge-card {
+      background: #0f172a;
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 26px;
+      padding: 22px;
+      box-shadow: 0 24px 50px rgba(0,0,0,0.42);
+    }
+
+    .gauge-card h2 {
+      margin: 0 0 16px;
+      font-size: 20px;
+      letter-spacing: -0.04em;
+    }
+
+    .quality-light {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .light {
+      height: 84px;
+      border-radius: 18px;
+      background: #1e293b;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      color: #64748b;
+      border: 1px solid rgba(255,255,255,0.08);
+      box-shadow: inset 0 0 20px rgba(0,0,0,0.45);
+    }
+
+    .light.active.good {
+      color: white;
+      background: radial-gradient(circle, #4ade80, #15803d);
+      box-shadow: 0 0 30px rgba(34,197,94,0.75);
+    }
+
+    .light.active.warn {
+      color: #111827;
+      background: radial-gradient(circle, #fde047, #f59e0b);
+      box-shadow: 0 0 30px rgba(250,204,21,0.75);
+    }
+
+    .light.active.bad {
+      color: white;
+      background: radial-gradient(circle, #fb7185, #be123c);
+      box-shadow: 0 0 30px rgba(239,68,68,0.75);
+    }
+
+    .readout {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .readout-item {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 18px;
+      padding: 16px;
+    }
+
+    .readout-item span {
+      display: block;
+      color: #94a3b8;
+      font-size: 12px;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+
+    .readout-item strong {
+      font-size: 26px;
+      letter-spacing: -0.04em;
+    }
+
+    .log {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 18px;
+      padding: 16px;
+      margin-top: 14px;
+      color: #cbd5e1;
+      font-size: 13px;
+      line-height: 1.6;
+      min-height: 96px;
+    }
+
+    .mini-color {
+      width: 100%;
+      height: 42px;
+      border-radius: 14px;
+      border: 2px solid rgba(255,255,255,0.15);
+      margin-top: 10px;
+      background: rgb(210, 178, 92);
+    }
+
+    @media (max-width: 1120px) {
+      .scene {
+        grid-template-columns: 1fr;
+      }
+
+      .side-panel {
+        grid-template-columns: 1fr 1fr;
+        display: grid;
+      }
+    }
+
+    @media (max-width: 800px) {
+      .factory {
+        padding: 16px;
+      }
+
+      .header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 14px;
+      }
+
+      .tank-row {
+        grid-template-columns: repeat(2, 1fr);
+        right: 6%;
+      }
+
+      .pigment-tank {
+        height: 96px;
+      }
+
+      .drop-pipe {
+        display: none;
+      }
+
+      .plant-area {
+        min-height: 900px;
+      }
+
+      .mixer-zone {
+        bottom: 110px;
+      }
+
+      .side-panel {
+        display: flex;
+      }
+
+      .readout,
+      .quality-light,
+      .button-row {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="factory">
+    <section class="header">
+      <div class="title">
+        <h1>Pigment Mixing Bath Simulator</h1>
+        <p>KCC 책임 연구원의 배합 실험을 “공장 속 대형 욕조형 배합조”처럼 시각화한 프론트엔드 시뮬레이터</p>
+      </div>
+
+      <div class="kcc-mark">
+        <span class="kcc-dot"></span>
+        KCC LAB SIM
+      </div>
+    </section>
+
+    <section class="scene">
+      <div class="plant-area">
+        <div class="ceiling-pipe"></div>
+
+        <div class="tank-row">
+          <div class="pigment-tank" onclick="pulseDrop('white')">
+            <div class="pigment-window" style="background:#f8fafc;"></div>
+            <strong>TiO₂ White</strong>
+            <span>은폐력 / 명도 상승</span>
+            <div class="valve"></div>
+          </div>
+
+          <div class="pigment-tank" onclick="pulseDrop('yellow')">
+            <div class="pigment-window" style="background:#d9a321;"></div>
+            <strong>Oxide Yellow</strong>
+            <span>b* 상승 / 베이지화</span>
+            <div class="valve"></div>
+          </div>
+
+          <div class="pigment-tank" onclick="pulseDrop('red')">
+            <div class="pigment-window" style="background:#c1121f;"></div>
+            <strong>Organic Red</strong>
+            <span>a* 상승 / 적색화</span>
+            <div class="valve"></div>
+          </div>
+
+          <div class="pigment-tank" onclick="pulseDrop('blue')">
+            <div class="pigment-window" style="background:#0047ab;"></div>
+            <strong>Phthalo Blue</strong>
+            <span>b* 하락 / 청색화</span>
+            <div class="valve"></div>
+          </div>
+
+          <div class="pigment-tank" onclick="pulseDrop('black')">
+            <div class="pigment-window" style="background:#111827;"></div>
+            <strong>Carbon Black</strong>
+            <span>명도 하락 / 톤 조정</span>
+            <div class="valve"></div>
+          </div>
+        </div>
+
+        <div class="drop-pipe pipe1"></div>
+        <div class="drop-pipe pipe2"></div>
+        <div class="drop-pipe pipe3"></div>
+        <div class="drop-pipe pipe4"></div>
+        <div class="drop-pipe pipe5"></div>
+
+        <div id="dropletWhite" class="droplet" style="left:15%; top:150px; background:#f8fafc;"></div>
+        <div id="dropletYellow" class="droplet" style="left:32.5%; top:150px; background:#d9a321;"></div>
+        <div id="dropletRed" class="droplet" style="left:50%; top:150px; background:#c1121f;"></div>
+        <div id="dropletBlue" class="droplet" style="left:67.5%; top:150px; background:#0047ab;"></div>
+        <div id="dropletBlack" class="droplet" style="left:85%; top:150px; background:#111827;"></div>
+
+        <div class="mixer-zone">
+          <div class="motor"></div>
+          <div class="mixer-arm"></div>
+          <div id="blade" class="blade"></div>
+
+          <div class="bath">
+            <div id="liquid" class="liquid">
+              <div class="foam"></div>
+            </div>
+            <div id="bathLabel" class="bath-label">Current Batch : Ivory Beige</div>
+          </div>
+        </div>
+
+        <div class="floor"></div>
+      </div>
+
+      <aside class="side-panel">
+        <div class="control-card">
+          <h2>배합 투입량 조정</h2>
+          <p>슬라이더를 움직이면 위 배합조의 액상 색상이 즉시 바뀝니다. 버튼을 누르면 안료가 실제로 떨어지는 것처럼 표현됩니다.</p>
+
+          <div class="slider-group">
+            <div class="slider-head">
+              <span>TiO₂ White</span>
+              <span id="whiteVal">34</span>
+            </div>
+            <input id="white" type="range" min="0" max="60" value="34" oninput="updateMix()" />
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-head">
+              <span>Oxide Yellow</span>
+              <span id="yellowVal">8</span>
+            </div>
+            <input id="yellow" type="range" min="0" max="40" value="8" oninput="updateMix()" />
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-head">
+              <span>Organic Red</span>
+              <span id="redVal">2</span>
+            </div>
+            <input id="red" type="range" min="0" max="40" value="2" oninput="updateMix()" />
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-head">
+              <span>Phthalo Blue</span>
+              <span id="blueVal">1</span>
+            </div>
+            <input id="blue" type="range" min="0" max="40" value="1" oninput="updateMix()" />
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-head">
+              <span>Carbon Black</span>
+              <span id="blackVal">1</span>
+            </div>
+            <input id="black" type="range" min="0" max="30" value="1" oninput="updateMix()" />
+          </div>
+
+          <div class="target-grid">
+            <div>
+              <label>Target L*</label>
+              <input id="targetL" type="number" value="74" oninput="updateMix()" />
+            </div>
+            <div>
+              <label>Target a*</label>
+              <input id="targetA" type="number" value="4" oninput="updateMix()" />
+            </div>
+            <div>
+              <label>Target b*</label>
+              <input id="targetB" type="number" value="28" oninput="updateMix()" />
+            </div>
+          </div>
+
+          <div class="button-row">
+            <button class="btn-primary" onclick="runMixer()">교반기 가동</button>
+            <button class="btn-red" onclick="stopMixer()">정지</button>
+            <button class="btn-dark" onclick="autoCorrect()">자동 보정</button>
+            <button class="btn-gray" onclick="resetMix()">초기화</button>
+          </div>
+        </div>
+
+        <div class="gauge-card">
+          <h2>품질 판정 패널</h2>
+
+          <div class="quality-light">
+            <div id="goodLight" class="light">PASS</div>
+            <div id="warnLight" class="light">CHECK</div>
+            <div id="badLight" class="light">REWORK</div>
+          </div>
+
+          <div class="readout">
+            <div class="readout-item">
+              <span>ΔE 색차</span>
+              <strong id="deltaE">-</strong>
+            </div>
+
+            <div class="readout-item">
+              <span>예상 Lab</span>
+              <strong id="labText">-</strong>
+            </div>
+
+            <div class="readout-item">
+              <span>은폐력</span>
+              <strong id="hiding">-</strong>
+            </div>
+
+            <div class="readout-item">
+              <span>원가 Index</span>
+              <strong id="cost">-</strong>
+            </div>
+          </div>
+
+          <div id="miniColor" class="mini-color"></div>
+
+          <div id="log" class="log">
+            배합조가 준비되었습니다. 안료 투입량을 조정하거나 교반기를 가동하세요.
+          </div>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <script>
+    const pigmentColor = {
+      white: { r: 248, g: 250, b: 252 },
+      yellow: { r: 217, g: 163, b: 33 },
+      red: { r: 193, g: 18, b: 31 },
+      blue: { r: 0, g: 71, b: 171 },
+      black: { r: 17, g: 24, b: 39 }
+    };
+
+    const pigmentEffect = {
+      white: { L: 1.25, a: -0.02, b: 0.05, hiding: 2.4, cost: 3.2 },
+      yellow: { L: 0.08, a: 0.18, b: 1.25, hiding: 1.4, cost: 2.6 },
+      red: { L: -0.18, a: 1.65, b: 0.28, hiding: 0.8, cost: 8.4 },
+      blue: { L: -0.45, a: -0.28, b: -1.75, hiding: 0.9, cost: 9.2 },
+      black: { L: -2.4, a: 0.02, b: -0.04, hiding: 2.0, cost: 3.8 }
+    };
+
+    function getAmount(id) {
+      return Number(document.getElementById(id).value);
+    }
+
+    function setAmount(id, value) {
+      document.getElementById(id).value = Math.max(0, value);
+    }
+
+    function updateMix() {
+      const amounts = {
+        white: getAmount("white"),
+        yellow: getAmount("yellow"),
+        red: getAmount("red"),
+        blue: getAmount("blue"),
+        black: getAmount("black")
+      };
+
+      Object.keys(amounts).forEach(key => {
+        document.getElementById(key + "Val").innerText = amounts[key];
+      });
+
+      const rgb = calculateRgb(amounts);
+      const lab = calculateLab(amounts);
+      const target = {
+        L: Number(document.getElementById("targetL").value),
+        a: Number(document.getElementById("targetA").value),
+        b: Number(document.getElementById("targetB").value)
+      };
+
+      const dE = deltaE(lab, target);
+      const hiding = calculateHiding(amounts);
+      const cost = calculateCost(amounts);
+
+      const color = `rgb(${rgb.r}, ${rgb.g}, ${rgb.b})`;
+      document.getElementById("liquid").style.background = color;
+      document.getElementById("miniColor").style.background = color;
+
+      document.getElementById("deltaE").innerText = dE.toFixed(2);
+      document.getElementById("labText").innerText = `${lab.L.toFixed(0)} / ${lab.a.toFixed(0)} / ${lab.b.toFixed(0)}`;
+      document.getElementById("hiding").innerText = hiding.toFixed(0);
+      document.getElementById("cost").innerText = cost.toFixed(0);
+
+      updateQualityLight(dE);
+
+      const batchName = getBatchName(lab, rgb);
+      document.getElementById("bathLabel").innerText = `Current Batch : ${batchName}`;
+
+      document.getElementById("log").innerHTML = makeLog(dE, lab, target, hiding, cost);
+    }
+
+    function calculateRgb(amounts) {
+      const base = { r: 186, g: 173, b: 142 };
+      let total = 18 + Object.values(amounts).reduce((a, b) => a + b, 0);
+
+      let r = base.r * 18;
+      let g = base.g * 18;
+      let b = base.b * 18;
+
+      Object.keys(amounts).forEach(key => {
+        r += pigmentColor[key].r * amounts[key];
+        g += pigmentColor[key].g * amounts[key];
+        b += pigmentColor[key].b * amounts[key];
+      });
+
+      return {
+        r: clamp(Math.round(r / total), 0, 255),
+        g: clamp(Math.round(g / total), 0, 255),
+        b: clamp(Math.round(b / total), 0, 255)
+      };
+    }
+
+    function calculateLab(amounts) {
+      let L = 42;
+      let a = 0;
+      let b = 0;
+
+      Object.keys(amounts).forEach(key => {
+        L += amounts[key] * pigmentEffect[key].L;
+        a += amounts[key] * pigmentEffect[key].a;
+        b += amounts[key] * pigmentEffect[key].b;
+      });
+
+      return {
+        L: clamp(L, 0, 100),
+        a: clamp(a, -128, 128),
+        b: clamp(b, -128, 128)
+      };
+    }
+
+    function deltaE(current, target) {
+      const dL = current.L - target.L;
+      const da = current.a - target.a;
+      const db = current.b - target.b;
+      return Math.sqrt(dL * dL + da * da + db * db);
+    }
+
+    function calculateHiding(amounts) {
+      let hiding = 0;
+      Object.keys(amounts).forEach(key => {
+        hiding += amounts[key] * pigmentEffect[key].hiding;
+      });
+      return clamp(hiding * 1.7, 0, 160);
+    }
+
+    function calculateCost(amounts) {
+      let cost = 0;
+      Object.keys(amounts).forEach(key => {
+        cost += amounts[key] * pigmentEffect[key].cost;
+      });
+      return clamp(cost, 0, 600);
+    }
+
+    function updateQualityLight(dE) {
+      const good = document.getElementById("goodLight");
+      const warn = document.getElementById("warnLight");
+      const bad = document.getElementById("badLight");
+
+      good.className = "light";
+      warn.className = "light";
+      bad.className = "light";
+
+      if (dE <= 2) {
+        good.className = "light active good";
+      } else if (dE <= 8) {
+        warn.className = "light active warn";
+      } else {
+        bad.className = "light active bad";
+      }
+    }
+
+    function makeLog(dE, lab, target, hiding, cost) {
+      let msg = "";
+
+      if (dE <= 2) {
+        msg += "색차가 양호합니다. 양산 검토 가능한 수준입니다.<br>";
+      } else if (dE <= 8) {
+        msg += "색차 보정이 필요합니다. 소량 조정 후 재교반을 권장합니다.<br>";
+      } else {
+        msg += "목표색과 차이가 큽니다. 배합 구조를 재설계해야 합니다.<br>";
+      }
+
+      if (target.L > lab.L) msg += "· 현재 색상이 목표보다 어둡습니다. TiO₂ White 증량 검토<br>";
+      if (target.L < lab.L) msg += "· 현재 색상이 목표보다 밝습니다. Carbon Black 미량 투입 검토<br>";
+      if (target.a > lab.a) msg += "· 적색기가 부족합니다. Organic Red 증량 검토<br>";
+      if (target.a < lab.a) msg += "· 적색기가 과합니다. Blue 또는 White로 중화 검토<br>";
+      if (target.b > lab.b) msg += "· 황색기가 부족합니다. Oxide Yellow 증량 검토<br>";
+      if (target.b < lab.b) msg += "· 황색기가 과합니다. Phthalo Blue 미량 투입 검토<br>";
+
+      if (hiding < 70) msg += "· 은폐력이 낮습니다. TiO₂ 또는 Carbon Black 보강 필요<br>";
+      if (cost > 300) msg += "· 원가 부담이 높습니다. 고가 유기안료 대체 가능성 검토<br>";
+
+      return msg;
+    }
+
+    function getBatchName(lab, rgb) {
+      if (lab.L > 70 && lab.b > 18) return "Ivory Beige";
+      if (lab.a > 35) return "Signal Red";
+      if (lab.b < -18) return "Marine Blue";
+      if (lab.L < 38) return "Deep Charcoal";
+      if (Math.abs(lab.a) < 4 && Math.abs(lab.b) < 5) return "Neutral Gray";
+      return "Custom Pigment Mix";
+    }
+
+    function pulseDrop(type) {
+      const map = {
+        white: "dropletWhite",
+        yellow: "dropletYellow",
+        red: "dropletRed",
+        blue: "dropletBlue",
+        black: "dropletBlack"
+      };
+
+      const drop = document.getElementById(map[type]);
+      drop.style.animation = "none";
+      drop.offsetHeight;
+      drop.style.animation = "fall 0.85s ease-in forwards";
+
+      setAmount(type, getAmount(type) + 1);
+      updateMix();
+      runMixer();
+
+      setTimeout(() => {
+        stopMixer();
+      }, 1200);
+    }
+
+    function runMixer() {
+      document.getElementById("blade").classList.add("running");
+      document.getElementById("liquid").classList.add("running");
+    }
+
+    function stopMixer() {
+      document.getElementById("blade").classList.remove("running");
+      document.getElementById("liquid").classList.remove("running");
+    }
+
+    function autoCorrect() {
+      runMixer();
+
+      for (let i = 0; i < 45; i++) {
+        const amounts = {
+          white: getAmount("white"),
+          yellow: getAmount("yellow"),
+          red: getAmount("red"),
+          blue: getAmount("blue"),
+          black: getAmount("black")
+        };
+
+        const lab = calculateLab(amounts);
+        const target = {
+          L: Number(document.getElementById("targetL").value),
+          a: Number(document.getElementById("targetA").value),
+          b: Number(document.getElementById("targetB").value)
+        };
+
+        const dL = target.L - lab.L;
+        const da = target.a - lab.a;
+        const db = target.b - lab.b;
+
+        if (Math.abs(dL) + Math.abs(da) + Math.abs(db) < 2.2) break;
+
+        if (dL > 0.6) setAmount("white", getAmount("white") + 1);
+        if (dL < -0.6) setAmount("black", getAmount("black") + 0.3);
+
+        if (da > 0.6) setAmount("red", getAmount("red") + 0.5);
+        if (da < -0.6) setAmount("blue", getAmount("blue") + 0.2);
+
+        if (db > 0.6) setAmount("yellow", getAmount("yellow") + 0.6);
+        if (db < -0.6) setAmount("blue", getAmount("blue") + 0.4);
+      }
+
+      updateMix();
+
+      setTimeout(() => {
+        stopMixer();
+      }, 1600);
+    }
+
+    function resetMix() {
+      setAmount("white", 34);
+      setAmount("yellow", 8);
+      setAmount("red", 2);
+      setAmount("blue", 1);
+      setAmount("black", 1);
+
+      document.getElementById("targetL").value = 74;
+      document.getElementById("targetA").value = 4;
+      document.getElementById("targetB").value = 28;
+
+      updateMix();
+      stopMixer();
+    }
+
+    function clamp(value, min, max) {
+      return Math.max(min, Math.min(max, value));
+    }
+
+    updateMix();
+  </script>
+</body>
+</html>
